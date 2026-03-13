@@ -1,8 +1,8 @@
 /**
  * Plagiarism Service - Business logic for plagiarism detection
  */
-
 const nlpService = require('./nlp.service');
+const PlagiarismScan = require('../models/PlagiarismScan');
 
 /**
  * Process plagiarism check request
@@ -16,21 +16,34 @@ const processPlagiarismCheck = async (text, options = {}) => {
     const cleanedText = normalizeText(text);
     
     // Analyze plagiarism using NLP service
-    const analysisResult = await nlpService.analyzePlagiarism(cleanedText);
-    
-    // Apply business rules
-    const processedResult = applyBusinessRules(analysisResult, options);
-    
-    return {
+    const analysisResult = await nlpService.analyzePlagiarism(cleanedText, options.source_text);
+
+    const resultToFrontend = {
       originalText: text,
       cleanedText: cleanedText,
-      similarityScore: processedResult.similarityScore,
-      isPlagiarized: processedResult.isPlagiarized,
-      confidence: processedResult.confidence,
-      severity: determineSeverity(processedResult.similarityScore),
-      recommendations: generateRecommendations(processedResult),
-      analyzedAt: new Date().toISOString()
+      ...analysisResult
     };
+
+    // Save to database asynchronously (don't block the request)
+    try {
+      if (typeof mongoose !== 'undefined' || resultToFrontend.score !== undefined) {
+          const scan = new PlagiarismScan({
+            originalText: text,
+            sourceText: options.source_text || "none",
+            score: resultToFrontend.score,
+            prediction: resultToFrontend.prediction,
+            features: resultToFrontend.features,
+            matchedSource: resultToFrontend.matched_source,
+            sourcesChecked: resultToFrontend.sources_checked
+          });
+          scan.save().then(() => console.log(`[BACKEND DATABASE] Successfully inserted scan record into MongoDB`))
+                    .catch(e => console.error(`[BACKEND DATABASE] Failed to save scan record`, e));
+      }
+    } catch (dbErr) {
+      console.error(`[BACKEND DATABASE] Error creating record:`, dbErr);
+    }
+
+    return resultToFrontend;
   } catch (error) {
     throw new Error(`Plagiarism processing failed: ${error.message}`);
   }

@@ -8,23 +8,31 @@
  * @param {string} text - Text to analyze
  * @returns {Promise<Object>} Plagiarism analysis result
  */
-const analyzePlagiarism = async (text) => {
-  // Simulate async operation
-  await new Promise(resolve => setTimeout(resolve, 100));
+const analyzePlagiarism = async (text, sourceText = undefined) => {
+  try {
+    console.log(`[BACKEND NLP SERVICE] Forwarding extraction request to Python Model Engine (port 5001)...`);
+    const fetchFn = (typeof fetch !== 'undefined') ? fetch : (await import('node-fetch')).default;
+    const response = await fetchFn('http://localhost:5001/predict', {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        ...(sourceText ? { source_text: sourceText } : {})
+      })
+    });
 
-  // Placeholder logic: Generate a mock similarity score
-  // In production, this would call an actual NLP model or external API
-  const wordCount = text.split(/\s+/).length;
-  const mockSimilarityScore = Math.min(0.95, (wordCount % 100) / 100);
-  
-  const result = {
-    similarityScore: parseFloat(mockSimilarityScore.toFixed(2)),
-    isPlagiarized: mockSimilarityScore > 0.75,
-    confidence: parseFloat((0.85 + Math.random() * 0.15).toFixed(2)),
-    analyzedAt: new Date().toISOString()
-  };
+    if (!response.ok) {
+      console.error(`[BACKEND NLP SERVICE] Model generated an error status: ${response.status}`);
+      throw new Error(`Model server returned an error: ${response.statusText}`);
+    }
 
-  return result;
+    const data = await response.json();
+    console.log(`[BACKEND NLP SERVICE] Python Model processed successfully. Score: ${data.score}%`);
+    return data;
+  } catch (error) {
+    console.error("Error communicating with Python model:", error);
+    throw error;
+  }
 };
 
 /**

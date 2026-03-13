@@ -8,7 +8,14 @@ const plagiarismService = require('../services/plagiarism.service');
  */
 const checkPlagiarism = async (req, res) => {
   try {
-    const { text, threshold } = req.body;
+    const { text, threshold, source_text } = req.body;
+    
+    console.log(`\n===========================================`);
+    console.log(`[BACKEND API] Received Plagiarism Check Request`);
+    console.log(`[BACKEND API] Text length: ${text ? text.length : 0} characters`);
+    if (source_text && source_text.length > 0) {
+      console.log(`[BACKEND API] Custom source text provided: ${source_text.length} characters`);
+    }
 
     // Validate input
     if (!text || typeof text !== 'string' || text.trim().length === 0) {
@@ -19,9 +26,12 @@ const checkPlagiarism = async (req, res) => {
     }
 
     // Process plagiarism check with business logic
-    const result = await plagiarismService.processPlagiarismCheck(text, { threshold });
+    console.log(`[BACKEND API] Processing logic via Plagiarism Service...`);
+    const result = await plagiarismService.processPlagiarismCheck(text, { threshold, source_text });
 
     // Return similarity score
+    console.log(`[BACKEND API] Returning Result to Frontend. Status: 200 OK`);
+    console.log(`===========================================\n`);
     return res.status(200).json({
       success: true,
       data: result

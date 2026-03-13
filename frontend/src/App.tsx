@@ -143,8 +143,11 @@ export default function App() {
     try {
       const contentToAnalyze = text || (file ? `Content of ${file.name}` : "");
 
-      // Call the Python model server (plagiarism_model.pkl)
-      const response = await fetch("http://localhost:5001/predict", {
+      // Determine API URL from environment, fallback to localhost for local dev
+      const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
+      
+      // Call the backend server instead of the python model directly
+      const response = await fetch(`${apiUrl}/check-plagiarism`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -153,9 +156,10 @@ export default function App() {
         }),
       });
 
-      if (!response.ok) throw new Error("Model server error");
+      if (!response.ok) throw new Error("Backend server error");
 
-      const detection = await response.json();
+      const backendResponse = await response.json();
+      const detection = backendResponse.data;
 
       const score = detection.score;
       const exactMatch = Math.round((detection.features.c_5 || 0) * 100);
