@@ -7,4 +7,4 @@ Kagami is a university mini project focused on detecting plagiarism in textual d
 - Ankit Singh (24BCS12556)
 - Disha Goel (24BCS10773)
 - Bhumika
-- Sophia
+- Sophia Hussain (24BCS11363)
